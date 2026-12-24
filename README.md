@@ -8,6 +8,10 @@ A Rust TUI (`ratatui` + Docker API via `bollard`) that shows **what exactly** ea
 Docker image or a compiled binary, and uses static analysis to suggest which layers, files and
 sections you can cut without breaking the build.
 
+![xray demo: summary → layers → files → hints](docs/screenshots/demo.gif)
+
+<sub><code>xray demo</code>: flipping through summary / layers / files / hints and scrolling.</sub>
+
 ![xray: summary for redis:7-alpine](docs/screenshots/summary.png)
 
 | hints | layers |
@@ -34,20 +38,34 @@ sections you can cut without breaking the build.
   layers.
 - **Demo mode** — `xray demo`: built-in data, no Docker required (handy for screenshots and gifs).
 
-## Build and run
+## Install
+
+Prebuilt binaries for Linux (x86_64, aarch64, x86_64-musl), macOS (Intel, Apple Silicon) and
+Windows are attached to every [release](https://github.com/uduyrj/xray/releases) — grab the
+archive for your platform, unpack, put `xray` in `$PATH`.
+
+Or build from source:
 
 ```bash
-cd xray
-cargo run --release -- demo                 # demo without Docker
-cargo run --release -- images               # list local images
-cargo run --release -- image nginx:latest   # analyze an image via the Docker API
-cargo run --release -- image image.tar      # analyze a saved archive (docker save)
-cargo run --release -- binary target/release/xray   # analyze a binary
-cargo test                                  # unit tests for parsers and heuristics
+cargo install --git https://github.com/uduyrj/xray
 ```
 
-Requires Rust 1.88+ (ratatui 0.30, bollard 0.22). Docker is only needed for online mode;
-Docker Desktop and `DOCKER_HOST` are supported.
+Requires Rust 1.88+ (ratatui 0.30, bollard 0.22).
+
+## Usage
+
+```bash
+xray demo                       # demo without Docker
+xray images                     # list local images
+xray image nginx:latest         # analyze an image via the Docker API
+xray image image.tar            # analyze a saved archive (docker save / OCI layout)
+xray binary ./xray              # analyze a compiled binary
+```
+
+From a checkout the same works via `cargo run --release -- <args>`, and `cargo test` runs the
+unit tests for parsers and heuristics.
+
+Docker is only needed for online mode; Docker Desktop and `DOCKER_HOST` are supported.
 
 ## Controls
 

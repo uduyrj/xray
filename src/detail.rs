@@ -240,10 +240,12 @@ pub fn hints_lines(findings: &[Finding], total: u64, notes: &[String]) -> Vec<Li
                 Style::new().fg(Color::DarkGray),
             ),
         ]));
-        out.push(Line::from(Span::styled(
+        for l in wrap_str(
             "Static heuristics: sizes are exact; whether you can remove a thing depends on what runs at runtime.",
-            Style::new().fg(Color::DarkGray),
-        )));
+            WRAP,
+        ) {
+            out.push(Line::from(Span::styled(l, Style::new().fg(Color::DarkGray))));
+        }
         out.push(Line::from(""));
         for f in findings {
             finding_block(f, total, &mut out);
