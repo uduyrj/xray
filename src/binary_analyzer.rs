@@ -433,18 +433,27 @@ fn binary_findings(
 }
 
 fn detect_runtime(bytes: &[u8], sections: &[SectionInfo]) -> String {
+    // Dedicated Go sections are unambiguous.
     if sections
         .iter()
-        .any(|s| s.name == ".gopclntab" || s.name == ".gosymtab")
+        .any(|s| s.name == ".gopclntab" || s.name == ".gosymtab" || s.name == ".go.buildinfo")
     {
         return "Go".to_string();
     }
     let probe = &bytes[..bytes.len().min(8 * 1024 * 1024)];
-    if contains(probe, b"Go build ID") || contains(probe, b"Go buildinf:") {
-        return "Go".to_string();
-    }
-    if contains(probe, b"rustc version") {
+    // Rust markers come first: stripped release binaries still embed panic strings
+    // and rustc source paths, while plain words like "Go build ID" can show up in
+    // any binary — including xray itself, which carries them as string literals.
+    if contains(probe, b"rust_begin_unwind")
+        || contains(probe, b"rust_eh_personality")
+        || contains(probe, b"core::panicking")
+        || contains(probe, b"/rustc/")
+        || contains(probe, b"rustc version")
+    {
         return "Rust".to_string();
+    }
+    if contains(probe, b"Go buildinf:") || contains(probe, b"Go build ID:") {
+        return "Go".to_string();
     }
     "native (C/C++/other)".to_string()
 }
@@ -560,5 +569,25 @@ mod tests {
     fn cstr8_stops_at_nul() {
         assert_eq!(cstr8(b".text\0\0\0"), ".text");
         assert_eq!(cstr8(b"12345678"), "12345678");
+    }
+
+    #[test]
+    fn runtime_detection_self_does_not_flip_to_go() {
+        // A Rust binary that embeds Go marker words as plain strings (xray itself)
+        // must still be reported as Rust.
+        let mut bytes = Vec::new();
+        bytes.extend_from_slice(b"....Go build ID....Go buildinf:....gopclntab....");
+        bytes.extend_from_slice(b"..../rustc/hash/library/std/src....rust_begin_unwind....");
+        assert_eq!(detect_runtime(&bytes, &[]), "Rust");
+        // Go binary with only its own markers.
+        assert_eq!(detect_runtime(b"xxxx\xff Go buildinf:yyyy", &[]), "Go");
+        // A .gopclntab section wins even without strings.
+        let go_sec = SectionInfo {
+            name: ".gopclntab".to_string(),
+            size: 1,
+            category: "rodata",
+        };
+        assert_eq!(detect_runtime(b"", &[go_sec]), "Go");
+        assert_eq!(detect_runtime(b"plain bytes", &[]), "native (C/C++/other)");
     }
 }
