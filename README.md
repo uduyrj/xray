@@ -20,6 +20,10 @@ sections you can cut without breaking the build.
 
 <sub>summary and layers — a real <code>redis:7-alpine</code> image pulled from Docker Hub; hints — <code>xray demo</code>.</sub>
 
+![xray: binary analysis of its own release build](docs/screenshots/binary.png)
+
+<sub><code>xray binary ./target/release/xray</code> — ELF sections by category, runtime detection and the Rust size hint; works the same for PE and Mach-O.</sub>
+
 ## Features
 
 - **Docker images** — browse local images, analyze with a single Enter. Export goes through the
